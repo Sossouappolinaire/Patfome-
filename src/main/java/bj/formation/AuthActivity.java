@@ -150,8 +150,7 @@ public class AuthActivity extends Activity {
 
                         @Override
                         public void onAuthenticationError(int errorCode, CharSequence errString) {
-                            if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
-                                    && errorCode != BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON) {
+                            if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED) {
                                 Toast.makeText(AuthActivity.this, errString, Toast.LENGTH_SHORT).show();
                             }
                         }
