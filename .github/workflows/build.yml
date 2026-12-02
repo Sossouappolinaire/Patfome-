@@ -20,8 +20,14 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Compiler l'APK
-        run: gradle assembleDebug --no-daemon
+      - name: Compiler l'APK (avec nouvelles tentatives)
+        run: |
+          for i in 1 2 3 4; do
+            gradle assembleDebug --no-daemon && exit 0
+            echo "Échec (tentative $i/4), nouvelle tentative dans 90 s..."
+            sleep 90
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
