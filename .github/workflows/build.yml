@@ -3,11 +3,14 @@ name: Build APK
 on:
   push:
     branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -20,14 +23,8 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Compiler l'APK (avec nouvelles tentatives)
-        run: |
-          for i in 1 2 3 4; do
-            gradle assembleDebug --no-daemon && exit 0
-            echo "Échec (tentative $i/4), nouvelle tentative dans 90 s..."
-            sleep 90
-          done
-          exit 1
+      - name: Compiler l'APK
+        run: gradle --no-daemon --stacktrace --console=plain assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
