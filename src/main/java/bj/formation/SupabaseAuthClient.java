@@ -49,8 +49,8 @@ final class SupabaseAuthClient {
         execute("/otp", body, response -> null, callback);
     }
 
-    /** Vérifie le code OTP et retourne uniquement l'adresse confirmée à l'écran appelant. */
-    static void verifyEmailOtp(String email, String token, Callback<String> callback) {
+    /** Vérifie le code OTP et retourne la session authentifiée de l'apprenant. */
+    static void verifyEmailOtp(String email, String token, Callback<SupabaseSession> callback) {
         JSONObject body = new JSONObject();
         try {
             body.put("type", "email");
@@ -60,15 +60,47 @@ final class SupabaseAuthClient {
             postError(callback, "Impossible de préparer la vérification.");
             return;
         }
-        execute("/verify", body, response -> {
-            JSONObject user = response.optJSONObject("user");
-            String verifiedEmail = user == null ? "" : user.optString("email", "");
-            if (verifiedEmail.trim().isEmpty()) verifiedEmail = email == null ? "" : email.trim();
-            if (!normalize(verifiedEmail).equals(normalize(email))) {
-                throw new IOException("L'adresse confirmée ne correspond pas à la demande.");
-            }
-            return verifiedEmail;
-        }, callback);
+        execute("/verify", body, response -> parseSession(response, email, null), callback);
+    }
+
+    /** Renouvelle un jeton d'accès expiré sans demander un nouvel OTP. */
+    static SupabaseSession refreshSession(SupabaseSession previous) throws Exception {
+        if (previous == null || previous.refreshToken.isEmpty()) {
+            throw new IOException("Aucune session Supabase à renouveler.");
+        }
+        JSONObject body = new JSONObject();
+        body.put("refresh_token", previous.refreshToken);
+        JSONObject response = post("/token?grant_type=refresh_token", body);
+        return parseSession(response, previous.email, previous);
+    }
+
+    private static SupabaseSession parseSession(JSONObject response, String expectedEmail,
+                                                SupabaseSession previous) throws Exception {
+        JSONObject user = response.optJSONObject("user");
+        String email = user == null ? "" : user.optString("email", "");
+        String userId = user == null ? "" : user.optString("id", "");
+        if (email.trim().isEmpty() && previous != null) email = previous.email;
+        if (userId.trim().isEmpty() && previous != null) userId = previous.userId;
+        if (email.trim().isEmpty()) email = expectedEmail == null ? "" : expectedEmail.trim();
+        if (!normalize(email).equals(normalize(expectedEmail))) {
+            throw new IOException("L'adresse confirmée ne correspond pas à la demande.");
+        }
+
+        String accessToken = response.optString("access_token", "");
+        String refreshToken = response.optString("refresh_token", "");
+        if (accessToken.isEmpty() && previous != null) accessToken = previous.accessToken;
+        if (refreshToken.isEmpty() && previous != null) refreshToken = previous.refreshToken;
+        if (userId.trim().isEmpty() || accessToken.isEmpty() || refreshToken.isEmpty()) {
+            throw new IOException("Supabase n'a pas renvoyé une session complète.");
+        }
+
+        long expiresAt = response.optLong("expires_at", 0L);
+        if (expiresAt > 0L && expiresAt < 10_000_000_000L) expiresAt *= 1000L;
+        if (expiresAt <= 0L) {
+            long expiresIn = Math.max(60L, response.optLong("expires_in", 3600L));
+            expiresAt = System.currentTimeMillis() + expiresIn * 1000L;
+        }
+        return new SupabaseSession(userId, email, accessToken, refreshToken, expiresAt);
     }
 
     private static <T> void execute(String path, JSONObject body, Parser<T> parser, Callback<T> callback) {

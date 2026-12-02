@@ -37,7 +37,8 @@ final class AuthStore {
         SharedPreferences p = prefs(context);
         return hasAccount(context)
                 && hasVerifiedEmail(context)
-                && p.getBoolean("session", false);
+                && p.getBoolean("session", false)
+                && currentSession(context) != null;
     }
 
     static boolean hasVerifiedEmail(Context context) {
@@ -98,11 +99,12 @@ final class AuthStore {
     }
 
     /** Appelé uniquement après que Supabase a accepté le code OTP. */
-    static boolean completeVerification(Context context, String verifiedEmail) {
+    static boolean completeVerification(Context context, SupabaseSession session) {
         SharedPreferences p = prefs(context);
         String email = p.getString("pending_email", "");
         String flow = p.getString("pending_flow", "");
-        String confirmedEmail = normalize(verifiedEmail);
+        if (session == null || !session.isComplete()) return false;
+        String confirmedEmail = normalize(session.email);
         if (email.isEmpty() || !email.equals(confirmedEmail)) return false;
 
         SharedPreferences.Editor edit = p.edit();
@@ -126,6 +128,7 @@ final class AuthStore {
         } else if (!"login".equals(flow) || !email.equals(p.getString("email", "")) || !hasAccount(context)) {
             return false;
         }
+        if (!SessionVault.save(context, session)) return false;
         edit.putBoolean("supabase_email_verified", true)
                 .putBoolean("session", true)
                 .remove("pending_email")
@@ -156,12 +159,21 @@ final class AuthStore {
     }
 
     static void logout(Context context) {
+        SessionVault.clear(context);
         prefs(context).edit().putBoolean("session", false).apply();
         syncPrivateFolder(context);
     }
 
+    static SupabaseSession currentSession(Context context) {
+        return SessionVault.load(context);
+    }
+
+    static boolean updateSession(Context context, SupabaseSession session) {
+        return SessionVault.save(context, session);
+    }
+
     static boolean markConnected(Context context) {
-        if (hasAccount(context) && hasVerifiedEmail(context)) {
+        if (hasAccount(context) && hasVerifiedEmail(context) && currentSession(context) != null) {
             prefs(context).edit().putBoolean("session", true).apply();
             syncPrivateFolder(context);
             return true;

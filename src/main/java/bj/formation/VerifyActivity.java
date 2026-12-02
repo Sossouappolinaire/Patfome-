@@ -103,12 +103,13 @@ public class VerifyActivity extends Activity {
             return;
         }
         setVerificationLoading(true);
-        SupabaseAuthClient.verifyEmailOtp(email, value, new SupabaseAuthClient.Callback<String>() {
+        SupabaseAuthClient.verifyEmailOtp(email, value,
+                new SupabaseAuthClient.Callback<SupabaseSession>() {
             @Override
-            public void onSuccess(String verifiedEmail) {
+            public void onSuccess(SupabaseSession session) {
                 setVerificationLoading(false);
-                if (!AuthStore.completeVerification(VerifyActivity.this, verifiedEmail)) {
-                    code.setError("Cette adresse ne correspond pas au parcours en attente. Recommencez la connexion.");
+                if (!AuthStore.completeVerification(VerifyActivity.this, session)) {
+                    code.setError("Impossible d'enregistrer la session sécurisée. Recommencez la vérification.");
                     AuthStore.clearPendingVerification(VerifyActivity.this);
                     return;
                 }

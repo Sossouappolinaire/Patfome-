@@ -70,7 +70,8 @@ public class AuthActivity extends Activity {
         otpInfo.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), 0);
         card.addView(otpInfo);
 
-        if (Build.VERSION.SDK_INT >= 28 && AuthStore.hasVerifiedEmail(this)) {
+        if (Build.VERSION.SDK_INT >= 28 && AuthStore.hasVerifiedEmail(this)
+                && AuthStore.currentSession(this) != null) {
             card.addView(Ui.button(this, "🔒 Continuer avec l'empreinte digitale", Ui.BLEU_FONCE,
                     v -> connexionBiometrique()));
         }
