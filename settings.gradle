@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        // Miroir Google de Maven Central : pas de limite 429 sur les runners GitHub
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -9,6 +11,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
