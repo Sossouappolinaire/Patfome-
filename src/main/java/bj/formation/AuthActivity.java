@@ -98,6 +98,12 @@ public class AuthActivity extends Activity {
             Toast.makeText(this, "Saisissez votre e-mail et votre mot de passe.", Toast.LENGTH_LONG).show();
             return;
         }
+        if (!AuthStore.hasAccount(this)) {
+            // Compte créé ailleurs (site web, autre téléphone) : aucun compte local ici. On se connecte au serveur
+            // et, si l'e-mail et le mot de passe sont bons, le compte est recréé sur cet appareil.
+            restaurer(adresse, secret);
+            return;
+        }
         if (!AuthStore.credentialsValid(this, adresse, secret)) {
             Toast.makeText(this, "E-mail ou mot de passe incorrect. Vérifiez vos informations ou inscrivez-vous.", Toast.LENGTH_LONG).show();
             return;
@@ -113,6 +119,37 @@ public class AuthActivity extends Activity {
                     Toast.makeText(AuthActivity.this, "Impossible d'enregistrer la session sécurisée. Réessayez.", Toast.LENGTH_LONG).show();
                     return;
                 }
+                PsMirror.inscrire(AuthActivity.this, adresse, secret, AuthStore.nom(AuthActivity.this), AuthStore.prenom(AuthActivity.this));
+                ouvrirAccueil();
+            }
+
+            @Override
+            public void onError(String message) {
+                setLoginLoading(false);
+                AuthStore.clearPendingVerification(AuthActivity.this);
+                Toast.makeText(AuthActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void restaurer(final String adresse, final String secret) {
+        String prefixe = adresse.contains("@") ? adresse.substring(0, adresse.indexOf('@')) : adresse;
+        if (!AuthStore.register(this, prefixe, "Utilisateur", adresse, secret, "")) {
+            Toast.makeText(this, "Impossible de préparer le compte sur cet appareil.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        AuthStore.beginVerification(this, adresse, "register");
+        setLoginLoading(true);
+        SupabaseAuthClient.signIn(adresse, secret, new SupabaseAuthClient.Callback<SupabaseSession>() {
+            @Override
+            public void onSuccess(SupabaseSession session) {
+                setLoginLoading(false);
+                if (!AuthStore.completeVerification(AuthActivity.this, session)) {
+                    AuthStore.clearPendingVerification(AuthActivity.this);
+                    Toast.makeText(AuthActivity.this, "Impossible d'enregistrer la session sécurisée. Réessayez.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                PsMirror.inscrire(AuthActivity.this, adresse, secret, AuthStore.nom(AuthActivity.this), AuthStore.prenom(AuthActivity.this));
                 ouvrirAccueil();
             }
 

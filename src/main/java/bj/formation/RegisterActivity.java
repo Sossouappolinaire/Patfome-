@@ -225,6 +225,7 @@ public class RegisterActivity extends Activity {
                     erreur("Impossible d'enregistrer la session sécurisée. Réessayez.");
                     return;
                 }
+                PsMirror.inscrire(RegisterActivity.this, emailTexte, secret, nomTexte, prenomTexte);
                 Toast.makeText(RegisterActivity.this, "Compte créé. Bienvenue !", Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(RegisterActivity.this, MainActivity.class));
                 finish();
