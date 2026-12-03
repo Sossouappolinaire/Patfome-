@@ -16,12 +16,16 @@ Application Android native en Java pour une formation mobile. Le profil personne
 
 ### Administrateur (table `formation_admins`)
 
-**Le premier compte créé après la migration devient administrateur** (déclencheur `formation_first_admin` sur `auth.users`) ; les suivants sont des élèves. L'admin se connecte comme un élève (e-mail + mot de passe) et accède aux cours sans payer : `formation-pay` renvoie `paid: true` et `admin: true` pour tout compte listé dans `public.formation_admins`. Migration : `supabase/migrations/20261203100000_formation_admins.sql` (exécuter une fois, puis redéployer `formation-pay`). **Créez votre compte (sossoukouam@gmail.com) tout de suite après la migration, avant de diffuser l'APK.** Pour ajouter un autre admin, ou si le compte existe déjà :
+**Le compte dont l'e-mail est `formation_config.admin_email` (sossoukouam@gmail.com, le même administrateur que Ps-main) devient administrateur, ou à défaut le premier compte créé** (déclencheur `formation_first_admin` sur `auth.users`) ; les suivants sont des élèves. L'admin se connecte comme un élève (e-mail + mot de passe) et accède aux cours sans payer : `formation-pay` renvoie `paid: true` et `admin: true` pour tout compte listé dans `public.formation_admins`. Migration : `supabase/migrations/20261203100000_formation_admins.sql` (exécuter une fois, puis redéployer `formation-pay`). **Créez votre compte (sossoukouam@gmail.com) tout de suite après la migration, avant de diffuser l'APK.** Pour ajouter un autre admin, ou si le compte existe déjà :
 
 ```sql
 insert into public.formation_admins (user_id, email)
 select id, email from auth.users where lower(email) = lower('autre@email.com') on conflict do nothing;
 ```
+
+### Mêmes inscriptions dans Patfome et Ps-main
+
+À l'inscription (ou à la première connexion) dans Patfome, le même compte (même e-mail, même mot de passe) est aussi créé dans le projet Ps-main (`PsMirror.java`, meilleur effort, sans bloquer l'élève). Dans Ps-main ces comptes arrivent « en attente de validation » : ils ne peuvent rien faire tant que l'administrateur de Ps-main ne les valide pas. L'administrateur est le même compte (même e-mail) dans les deux projets.
 
 ### Espace administrateur
 
