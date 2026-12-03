@@ -2,6 +2,30 @@ plugins {
     id 'com.android.application' version '8.5.2'
 }
 
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
+def configValue = { String name ->
+    def gradleValue = project.findProperty(name)
+    if (gradleValue != null) return gradleValue.toString()
+    def environmentValue = System.getenv(name)
+    if (environmentValue != null) return environmentValue
+    return localProperties.getProperty(name, "")
+}
+
+def buildConfigString = { String value ->
+    "\"" + value.replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r") + "\""
+}
+
+def supabaseUrl = configValue("SUPABASE_URL")
+def supabasePublishableKey = configValue("SUPABASE_PUBLISHABLE_KEY")
+
 android {
     namespace 'bj.formation'
     compileSdk 34
@@ -12,14 +36,19 @@ android {
         targetSdk 34
         versionCode 1
         versionName "1.0"
+        buildConfigField "String", "SUPABASE_URL", buildConfigString(supabaseUrl)
+        buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", buildConfigString(supabasePublishableKey)
     }
 
-    // Structure à plat : tous les fichiers sont à la racine, sans dossier
+    buildFeatures {
+        buildConfig true
+    }
+
+    // Sources isolées du dossier build pour éviter les dépendances circulaires Gradle.
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = ['.']
-            java.include '*.java'
+            java.srcDirs = ['src/main/java']
         }
     }
 

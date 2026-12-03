@@ -4,10 +4,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -38,6 +40,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!AuthStore.isConnected(this)) {
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+            return;
+        }
         Modules.toucherSerie(this);
 
         LinearLayout ecran = new LinearLayout(this);
@@ -55,6 +62,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!AuthStore.isConnected(this)) {
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+            return;
+        }
         afficher(onglet);
     }
 
@@ -436,15 +448,34 @@ public class MainActivity extends Activity {
         LinearLayout haut = new LinearLayout(this);
         haut.setOrientation(LinearLayout.HORIZONTAL);
         haut.setGravity(Gravity.CENTER_VERTICAL);
-        haut.addView(Ui.pastille(this, "🎓", 72, Ui.JAUNE, 0));
+        String photo = AuthStore.photo(this);
+        if (!photo.isEmpty()) {
+            ImageView avatar = new ImageView(this);
+            avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            avatar.setBackground(Ui.forme(this, Ui.JAUNE, Ui.BORDURE, 36));
+            avatar.setClipToOutline(true);
+            try {
+                avatar.setImageURI(Uri.parse(photo));
+            } catch (Exception ignored) {
+                avatar.setImageResource(android.R.drawable.ic_menu_myplaces);
+            }
+            LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 72));
+            avatar.setLayoutParams(avatarLp);
+            haut.addView(avatar);
+        } else {
+            haut.addView(Ui.pastille(this, "🎓", 72, Ui.JAUNE, 0));
+        }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(Ui.dp(this, 14), 0, 0, 0);
         col.setLayoutParams(lp);
-        col.addView(Ui.text(this, "Apprenant développeur", 20, Ui.TEXTE, true));
-        col.addView(Ui.text(this, "Formation Développeur d'Applications Mobiles", 13, Ui.GRIS, false));
+        String prenom = AuthStore.prenom(this);
+        String nom = AuthStore.nom(this);
+        col.addView(Ui.text(this, (prenom + " " + nom).trim(), 20, Ui.TEXTE, true));
+        col.addView(Ui.text(this, AuthStore.email(this), 13, Ui.GRIS, false));
+        col.addView(Ui.text(this, AuthStore.course(this), 13, Ui.VERT_FONCE, true));
         haut.addView(col);
         root.addView(haut, marge(0, 16));
 
@@ -486,6 +517,12 @@ public class MainActivity extends Activity {
                         })
                         .setNegativeButton("Annuler", null)
                         .show()));
+
+        root.addView(Ui.button(this, "Se déconnecter", Ui.VERT_FONCE, v -> {
+            AuthStore.logout(this);
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+        }));
     }
 
     private LinearLayout stat(String emoji, String nombre, String label) {

@@ -25,7 +25,11 @@ final class Modules {
     }
 
     static void enregistrerNote(Context c, int jour, int note) {
-        if (note > note(c, jour)) sp(c).edit().putInt("note_" + jour, note).apply();
+        if (note > note(c, jour)) {
+            String key = "note_" + jour;
+            sp(c).edit().putInt(key, note).apply();
+            ProgressSync.markChanged(c, key);
+        }
     }
 
     // ---- Examen final (index 15) et cours bonus (index 16) ----
@@ -92,7 +96,9 @@ final class Modules {
     }
 
     static void marquerSection(Context c, int m, int s, boolean fait) {
-        sp(c).edit().putBoolean("sec_" + m + "_" + s, fait).apply();
+        String key = "sec_" + m + "_" + s;
+        sp(c).edit().putBoolean(key, fait).apply();
+        ProgressSync.markChanged(c, key);
     }
 
     static int sectionsFaites(Context c, int m) {
@@ -117,7 +123,9 @@ final class Modules {
     }
 
     static void marquerTerme(Context c, int m, int t, boolean appris) {
-        sp(c).edit().putBoolean("mot_" + m + "_" + t, appris).apply();
+        String key = "mot_" + m + "_" + t;
+        sp(c).edit().putBoolean(key, appris).apply();
+        ProgressSync.markChanged(c, key);
     }
 
     static int nbTermes(int m) {
@@ -150,13 +158,19 @@ final class Modules {
     static void toucherSerie(Context c) {
         long aujourdhui = jour();
         long dernier = sp(c).getLong("dernier_jour", -1L);
-        if (dernier == aujourdhui) return;
+        if (dernier == aujourdhui) {
+            ProgressSync.schedule(c);
+            return;
+        }
         int serie = (dernier == aujourdhui - 1) ? serie(c) + 1 : 1;
         sp(c).edit().putLong("dernier_jour", aujourdhui).putInt("serie", serie).apply();
+        ProgressSync.markChanged(c, "dernier_jour");
+        ProgressSync.markChanged(c, "serie");
     }
 
     static void reinitialiser(Context c) {
         sp(c).edit().clear().apply();
+        ProgressSync.markReset(c);
     }
 
     private Modules() {}
