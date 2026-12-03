@@ -16,6 +16,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Button;
+import android.widget.ProgressBar;
 
 /** Écran de connexion de Formation Mobile. */
 public class AuthActivity extends Activity {
@@ -23,6 +24,7 @@ public class AuthActivity extends Activity {
     private EditText email;
     private EditText password;
     private Button loginButton;
+    private ProgressBar loginBar;
     private boolean homeOpened;
 
     @Override
@@ -66,6 +68,8 @@ public class AuthActivity extends Activity {
         card.addView(password);
         loginButton = Ui.button(this, "Se connecter", Ui.VERT_FONCE, v -> connecter());
         card.addView(loginButton);
+        loginBar = Ui.barre(this);
+        card.addView(loginBar);
 
         if (Build.VERSION.SDK_INT >= 28 && AuthStore.hasVerifiedEmail(this)
                 && AuthStore.currentSession(this) != null) {
@@ -113,13 +117,13 @@ public class AuthActivity extends Activity {
         SupabaseAuthClient.signIn(adresse, secret, new SupabaseAuthClient.Callback<SupabaseSession>() {
             @Override
             public void onSuccess(SupabaseSession session) {
-                setLoginLoading(false);
                 if (!AuthStore.completeVerification(AuthActivity.this, session)) {
+                    setLoginLoading(false);
                     AuthStore.clearPendingVerification(AuthActivity.this);
                     Toast.makeText(AuthActivity.this, "Impossible d'enregistrer la session sécurisée. Réessayez.", Toast.LENGTH_LONG).show();
                     return;
                 }
-                PsMirror.inscrire(AuthActivity.this, adresse, secret, AuthStore.nom(AuthActivity.this), AuthStore.prenom(AuthActivity.this));
+                ProfilSync.sync(AuthActivity.this);
                 ouvrirAccueil();
             }
 
@@ -143,13 +147,13 @@ public class AuthActivity extends Activity {
         SupabaseAuthClient.signIn(adresse, secret, new SupabaseAuthClient.Callback<SupabaseSession>() {
             @Override
             public void onSuccess(SupabaseSession session) {
-                setLoginLoading(false);
                 if (!AuthStore.completeVerification(AuthActivity.this, session)) {
+                    setLoginLoading(false);
                     AuthStore.clearPendingVerification(AuthActivity.this);
                     Toast.makeText(AuthActivity.this, "Impossible d'enregistrer la session sécurisée. Réessayez.", Toast.LENGTH_LONG).show();
                     return;
                 }
-                PsMirror.inscrire(AuthActivity.this, adresse, secret, AuthStore.nom(AuthActivity.this), AuthStore.prenom(AuthActivity.this));
+                ProfilSync.sync(AuthActivity.this);
                 ouvrirAccueil();
             }
 
@@ -201,10 +205,7 @@ public class AuthActivity extends Activity {
     }
 
     private void setLoginLoading(boolean loading) {
-        if (loginButton != null) {
-            loginButton.setEnabled(!loading);
-            loginButton.setText(loading ? "Connexion…" : "Se connecter");
-        }
+        Ui.occupe(loginButton, loginBar, loading, "Se connecter", "Connexion en cours…");
         if (email != null) email.setEnabled(!loading);
         if (password != null) password.setEnabled(!loading);
     }

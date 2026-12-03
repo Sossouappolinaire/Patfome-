@@ -17,6 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Button;
+import android.widget.ProgressBar;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -34,6 +35,7 @@ public class RegisterActivity extends Activity {
     private ImageView avatar;
     private TextView photoAide;
     private Button createButton;
+    private ProgressBar createBar;
     private String photoUri = "";
 
     @Override
@@ -102,6 +104,8 @@ public class RegisterActivity extends Activity {
         root.addView(consent);
         createButton = Ui.button(this, "Créer mon compte", Ui.VERT_FONCE, v -> inscrire());
         root.addView(createButton);
+        createBar = Ui.barre(this);
+        root.addView(createBar);
         root.addView(AuthUi.link(this, "J'ai déjà un compte · Se connecter", v -> finish()));
 
         scroll.addView(root);
@@ -219,13 +223,13 @@ public class RegisterActivity extends Activity {
         SupabaseAuthClient.signUp(emailTexte, secret, new SupabaseAuthClient.Callback<SupabaseSession>() {
             @Override
             public void onSuccess(SupabaseSession session) {
-                setRegistrationLoading(false);
                 if (!AuthStore.completeVerification(RegisterActivity.this, session)) {
+                    setRegistrationLoading(false);
                     AuthStore.clearPendingVerification(RegisterActivity.this);
                     erreur("Impossible d'enregistrer la session sécurisée. Réessayez.");
                     return;
                 }
-                PsMirror.inscrire(RegisterActivity.this, emailTexte, secret, nomTexte, prenomTexte);
+                ProfilSync.sync(RegisterActivity.this);
                 Toast.makeText(RegisterActivity.this, "Compte créé. Bienvenue !", Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(RegisterActivity.this, MainActivity.class));
                 finish();
@@ -241,9 +245,9 @@ public class RegisterActivity extends Activity {
     }
 
     private void setRegistrationLoading(boolean loading) {
-        if (createButton != null) {
-            createButton.setEnabled(!loading);
-            createButton.setText(loading ? "Création du compte…" : "Créer mon compte");
+        Ui.occupe(createButton, createBar, loading, "Créer mon compte", "Création du compte…");
+        for (EditText f : new EditText[]{nom, prenom, email, password, confirmation}) {
+            if (f != null) f.setEnabled(!loading);
         }
     }
 

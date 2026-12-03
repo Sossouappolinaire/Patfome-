@@ -158,6 +158,17 @@ final class AuthStore {
         return prefs(context).getString("course", "Formation Android");
     }
 
+    /** Met à jour le profil local (ex. restauré depuis la base sur un nouvel appareil). */
+    static void updateProfile(Context context, String nom, String prenom, String photoUri, String course) {
+        prefs(context).edit()
+                .putString("nom", nom == null ? "" : nom.trim())
+                .putString("prenom", prenom == null ? "" : prenom.trim())
+                .putString("photo", photoUri == null ? "" : photoUri)
+                .putString("course", course == null || course.isEmpty() ? "Formation Android" : course)
+                .apply();
+        syncPrivateFolder(context);
+    }
+
     static void logout(Context context) {
         SessionVault.clear(context);
         prefs(context).edit().putBoolean("session", false).apply();

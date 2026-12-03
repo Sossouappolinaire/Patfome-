@@ -38,6 +38,7 @@ public class PaymentActivity extends Activity {
     private int jetonOperateurs = 0;
     private EditText numero;
     private Button payer;
+    private android.widget.ProgressBar payerBar;
     private TextView etat;
     private String reference;
     private int essais;
@@ -82,6 +83,7 @@ public class PaymentActivity extends Activity {
         TextView attente = AuthUi.note(this, "Vérification de votre accès…");
         attente.setPadding(0, Ui.dp(this, 20), 0, 0);
         root.addView(attente);
+        root.addView(Ui.roue(this));
         try {
             Paiement.appeler(this, new JSONObject().put("action", "config"), new Paiement.Callback() {
                 @Override
@@ -158,6 +160,8 @@ public class PaymentActivity extends Activity {
 
         payer = Ui.button(this, "Payer", Ui.VERT_FONCE, v -> lancer());
         card.addView(payer);
+        payerBar = Ui.barre(this);
+        card.addView(payerBar);
         etat = AuthUi.note(this, "Vous recevrez une demande de confirmation sur votre téléphone.");
         etat.setPadding(0, Ui.dp(this, 10), 0, 0);
         card.addView(etat);
@@ -345,10 +349,7 @@ public class PaymentActivity extends Activity {
     }
 
     private void occupe(boolean occupe, String message) {
-        if (payer != null) {
-            payer.setEnabled(!occupe);
-            payer.setText(occupe ? "Paiement en cours…" : "Payer");
-        }
+        Ui.occupe(payer, payerBar, occupe, "Payer", "Paiement en cours…");
         if (numero != null) numero.setEnabled(!occupe);
         if (etat != null) etat.setText(message);
     }

@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
             return;
         }
         Modules.toucherSerie(this);
+        ProfilSync.sync(this);
+        rafraichirAcces();
 
         LinearLayout ecran = new LinearLayout(this);
         ecran.setOrientation(LinearLayout.VERTICAL);
@@ -78,6 +80,25 @@ public class MainActivity extends Activity {
             return;
         }
         afficher(onglet);
+    }
+
+    /** Revérifie auprès du serveur le rôle admin / l'accès payé (le panneau admin apparaît même si la copie locale est ancienne). */
+    private void rafraichirAcces() {
+        try {
+            Paiement.appeler(this, new org.json.JSONObject().put("action", "status"), new Paiement.Callback() {
+                @Override
+                public void onSuccess(org.json.JSONObject d) {
+                    boolean admin = d.optBoolean("admin", false);
+                    boolean avant = Paiement.estAdmin(MainActivity.this);
+                    Paiement.memoriserAdmin(MainActivity.this, admin);
+                    if (d.optBoolean("paid", false)) Paiement.memoriser(MainActivity.this, true);
+                    if (admin != avant && !isFinishing() && contenu != null) afficher(onglet);
+                }
+
+                @Override
+                public void onError(String message) { /* hors ligne : on garde la copie locale */ }
+            });
+        } catch (Exception ignored) { }
     }
 
     // ───────────────────────── Navigation du bas ─────────────────────────

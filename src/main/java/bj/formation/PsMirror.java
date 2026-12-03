@@ -26,6 +26,8 @@ final class PsMirror {
     private PsMirror() {}
 
     static void inscrire(Context context, String email, String motDePasse, String nom, String prenom) {
+        // Patfome utilise désormais la même base que Ps-main : le compte existe déjà, rien à recopier.
+        if (true) return;
         final Context app = context.getApplicationContext();
         final String adresse = email == null ? "" : email.trim().toLowerCase();
         if (adresse.isEmpty() || motDePasse == null || motDePasse.isEmpty()) return;

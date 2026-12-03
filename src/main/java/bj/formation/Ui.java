@@ -1,15 +1,20 @@
 package bj.formation;
 
+import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 /** Style de l'application : couleurs chaudes, cartes arrondies, pastilles, barres de progression. */
@@ -97,13 +102,89 @@ final class Ui {
         b.setTextSize(15);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(forme(c, color, 0, 25));
+        b.setBackground(ondulation(c, forme(c, color, 0, 25), 25));
+        b.setStateListAnimator(null); // pas d'ombre grise par défaut : on garde notre propre effet
+        effetPression(b);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 50));
         lp.setMargins(0, dp(c, 6), 0, dp(c, 6));
         b.setLayoutParams(lp);
         b.setOnClickListener(l);
         return b;
+    }
+
+    /** Ajoute l'onde lumineuse au toucher (arrondie comme le bouton). */
+    static android.graphics.drawable.Drawable ondulation(Context c, android.graphics.drawable.Drawable fond, int rayonDp) {
+        GradientDrawable masque = new GradientDrawable();
+        masque.setColor(Color.WHITE);
+        masque.setCornerRadius(dp(c, rayonDp));
+        return new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), fond, masque);
+    }
+
+    /** Le bouton rétrécit légèrement tant qu'on appuie dessus (retour visuel immédiat). */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    static void effetPression(View v) {
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+                default:
+                    break;
+            }
+            return false; // le clic continue normalement
+        });
+    }
+
+    private static final java.util.WeakHashMap<View, ObjectAnimator> PULSES = new java.util.WeakHashMap<>();
+
+    /** Barre de progression indéterminée, cachée par défaut (à placer sous un bouton). */
+    static ProgressBar barre(Context c) {
+        ProgressBar bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(true);
+        bar.setIndeterminateTintList(ColorStateList.valueOf(VERT_FONCE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 4));
+        lp.setMargins(dp(c, 12), dp(c, 2), dp(c, 12), dp(c, 6));
+        bar.setLayoutParams(lp);
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Roue de chargement centrée (écrans d'attente). */
+    static ProgressBar roue(Context c) {
+        ProgressBar bar = new ProgressBar(c);
+        bar.setIndeterminate(true);
+        bar.setIndeterminateTintList(ColorStateList.valueOf(VERT_FONCE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, dp(c, 16), 0, dp(c, 8));
+        bar.setLayoutParams(lp);
+        return bar;
+    }
+
+    /** Bouton « en cours » : désactivé, texte d'attente, légère pulsation et barre de progression visible. */
+    static void occupe(Button b, ProgressBar barre, boolean occupe, String texteRepos, String texteOccupe) {
+        if (b == null) return;
+        b.setEnabled(!occupe);
+        b.setText(occupe ? texteOccupe : texteRepos);
+        ObjectAnimator ancien = PULSES.remove(b);
+        if (ancien != null) ancien.cancel();
+        if (occupe) {
+            ObjectAnimator pulse = ObjectAnimator.ofFloat(b, "alpha", 1f, 0.55f);
+            pulse.setDuration(650);
+            pulse.setRepeatCount(ObjectAnimator.INFINITE);
+            pulse.setRepeatMode(ObjectAnimator.REVERSE);
+            pulse.start();
+            PULSES.put(b, pulse);
+        } else {
+            b.setAlpha(1f);
+        }
+        if (barre != null) barre.setVisibility(occupe ? View.VISIBLE : View.GONE);
     }
 
     /** Petit bouton arrondi (« Commencer », « Continuer »…). */
