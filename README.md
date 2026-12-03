@@ -25,8 +25,6 @@ Avant d'utiliser la synchronisation, exécutez une fois le fichier `supabase/mig
 
    Le projet accepte aussi ces noms comme propriétés Gradle ou variables d'environnement. Utilisez uniquement la clé publique **publishable** côté Android. Ne mettez jamais une clé `service_role` ou une clé secrète dans l'application.
 
-   Pour les APK créés par GitHub Actions, définissez la variable de dépôt `SUPABASE_URL` et le secret `SUPABASE_PUBLISHABLE_KEY` dans **Settings → Secrets and variables → Actions**. Le workflow les transmet à Gradle sans les écrire dans le dépôt.
-
 4. Pour envoyer des e-mails aux utilisateurs en production, configurez un fournisseur SMTP personnalisé dans Supabase; l'envoi par défaut est limité pour les tests.
 
 Les comptes locaux existants doivent saisir leur e-mail et leur PIN puis confirmer un premier code Supabase. Cela crée ou retrouve le compte e-mail distant; la première connexion fusionne ensuite la progression locale avec celle du compte distant sans transférer le profil local.
