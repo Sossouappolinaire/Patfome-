@@ -23,11 +23,11 @@ def buildConfigString = { String value ->
             .replace("\r", "\\r") + "\""
 }
 
-// Projet Supabase "formation-mobile" intégré par défaut : aucune configuration n'est nécessaire.
+// Projet Supabase de Ps-main (Kouamépay) intégré par défaut : Patfome utilise la MÊME base que Ps-main : aucune configuration n'est nécessaire.
 // La clé publishable est publique par conception (la sécurité repose sur la RLS).
 // SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY restent surchargeables (local.properties, env, -P).
-def defaultSupabaseUrl = "https://jhvvqjincegjhvpfpqyy.supabase.co"
-def defaultSupabasePublishableKey = "sb_publishable_FzwPz_5c2Iv8TRvNkyg75A_2cRPmHr_"
+def defaultSupabaseUrl = "https://nswbnehddpjankmcymsg.supabase.co"
+def defaultSupabasePublishableKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zd2JuZWhkZHBqYW5rbWN5bXNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5NDc3NDYsImV4cCI6MjExMDUyMzc0Nn0.ixDse9h_4RqRVz2sYWVxTe1RN-15umsqPytTWixz_9o"
 def supabaseUrl = configValue("SUPABASE_URL") ?: ""
 def supabasePublishableKey = configValue("SUPABASE_PUBLISHABLE_KEY") ?: ""
 if (supabaseUrl.trim().isEmpty()) supabaseUrl = defaultSupabaseUrl

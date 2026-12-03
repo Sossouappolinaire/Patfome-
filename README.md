@@ -1,3 +1,5 @@
+> **Base de données : Patfome utilise la même base que Ps-main** (`nswbnehddpjankmcymsg`). Lancez `supabase/ps-main-formation.sql` dans le SQL Editor de ce projet, puis déployez `formation-pay` dessus. Les passages ci-dessous sur « formation-mobile » et sur la copie des inscriptions (PsMirror) sont remplacés par cette note.
+
 # Formation Mobile
 
 Application Android native en Java pour une formation mobile. Le profil personnel reste sur l'appareil; la progression pédagogique est synchronisée avec Supabase après vérification de l'e-mail.
@@ -30,6 +32,10 @@ select id, email from auth.users where lower(email) = lower('autre@email.com') o
 ### Espace administrateur
 
 Profil → « 👑 Espace administrateur » (visible seulement pour l'admin) : compteurs (inscrits, payés, sans paiement, total encaissé), filtres **Tous / Payés / Sans paiement**, recherche par e-mail ou nom, et pour chaque élève : statut, date d'inscription, dernière connexion, date et montant du paiement, pays/réseau, état du versement. Sur chaque élève non payé, le bouton « ✔ Valider l'accès aux cours » (action `admin_validate`) lui ouvre les cours à la main : utile si l'encaissement a réussi mais que le versement a échoué ou que le paiement n'a pas été synchronisé. Quand l'encaissement réussit, l'accès est déjà activé automatiquement même si le versement échoue ; un ⚠ « Versement à vérifier » signale alors le transfert à refaire. Les données viennent de l'action `admin_list` de `formation-pay`, qui vérifie côté serveur que l'appelant est dans `formation_admins` (redéployer la fonction après mise à jour).
+
+## Profil enregistré dans la base
+
+À l'inscription, à la connexion et à chaque ouverture, `ProfilSync.java` enregistre dans `public.formation_profils` le nom, le prénom, l'e-mail, la formation, le pays et la dernière connexion ; la photo (réduite à 512 px) va dans le bucket privé `formation-photos` (`<user_id>/photo.jpg`). Sur un nouveau téléphone, la connexion restaure automatiquement nom, prénom et photo. Migration : `supabase/migrations/20261203200000_formation_profils.sql` (déjà appliquée sur Ps-main). RLS : chaque élève ne voit que son profil et sa photo.
 
 ## Synchronisation de la progression
 
